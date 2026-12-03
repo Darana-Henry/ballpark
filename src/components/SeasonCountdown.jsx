@@ -2,6 +2,12 @@ import { LEAGUE_MAP } from '../constants/leagues'
 import { useCountdown } from '../hooks/useCountdown'
 import { useNextSeason } from '../hooks/useNextSeason'
 
+// Leagues with a countdown but no tab of their own in LEAGUES.
+const EXTRA_LEAGUES = {
+  all: { name: 'Allsvenskan', emoji: '🇸🇪', textClass: 'text-yellow-400' },
+}
+const leagueInfo = league => LEAGUE_MAP[league] ?? EXTRA_LEAGUES[league]
+
 function formatOpener(date, dateOnly) {
   const day = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
   if (dateOnly) return day
@@ -31,7 +37,7 @@ export default function SeasonCountdown({ league, games, loading = false }) {
   const target = countdownTarget(opener)
   const countdown = useCountdown(target)
   if (!opener || !countdown) return null
-  const info = LEAGUE_MAP[league]
+  const info = leagueInfo(league)
   const days = daysUntil(target)
 
   return (
@@ -70,7 +76,7 @@ export function SeasonCountdownChip({ league, games, loading }) {
   const target = countdownTarget(opener)
   const countdown = useCountdown(target)
   if (!opener || !countdown) return null
-  const info = LEAGUE_MAP[league]
+  const info = leagueInfo(league)
   const days = daysUntil(target)
   return (
     <div

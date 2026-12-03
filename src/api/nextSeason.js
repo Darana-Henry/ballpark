@@ -80,6 +80,10 @@ const ESPN_WINDOWS = {
   nba: { path: 'basketball/nba', label: 'Opening night', window: y => [`${y}1015`, `${y}1031`], estimate: y => new Date(y, 9, 21), year: now => now.getFullYear() },
   epl: { path: 'soccer/eng.1', label: 'Premier League opener', window: y => [`${y}0801`, `${y}0831`], estimate: y => new Date(y, 7, 15), year: now => now.getFullYear() },
   mls: { path: 'soccer/usa.1', label: 'MLS opener', window: y => [`${y}0215`, `${y}0315`], estimate: y => new Date(y, 1, 22), year: now => (now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear()) },
+  // Allsvenskan runs April–November (2026 opened on 4 April). Only Dec–Mar
+  // counts as between seasons, so no lookup happens while it's being played;
+  // until ESPN lists the opener, the estimate is the same date as this year's.
+  all: { path: 'soccer/swe.1', label: 'Allsvenskan opener', window: y => [`${y}0301`, `${y}0430`], estimate: y => new Date(y, 3, 4), year: now => (now.getMonth() >= 10 ? now.getFullYear() + 1 : now.getFullYear()), offSeason: now => now.getMonth() >= 11 || now.getMonth() <= 2 },
 }
 
 function thursdayAfterLaborDay(y) {
@@ -91,12 +95,13 @@ function thursdayAfterLaborDay(y) {
 
 async function espnOpener(league, now) {
   const cfg = ESPN_WINDOWS[league]
+  if (cfg.offSeason && !cfg.offSeason(now)) return null
   const y = cfg.year(now)
   const [from, to] = cfg.window(y)
   // Only regular-season games: preseason (NFL, NBA) and friendlies don't count.
   const events = await fetchScoreboardMonths(cfg.path, from, to).catch(() => [])
   const firstEvent = events
-    .filter(e => (e.season?.type ?? 2) === 2 || league === 'epl' || league === 'mls')
+    .filter(e => (e.season?.type ?? 2) === 2 || league === 'epl' || league === 'mls' || league === 'all')
     .map(e => new Date(e.date))
     .filter(d => d >= now && d >= new Date(`${from.slice(0, 4)}-${from.slice(4, 6)}-${from.slice(6)}`))
     .sort((a, b) => a - b)[0]
@@ -120,4 +125,4 @@ export function fetchNextOpener(league, now = new Date()) {
   return cache.get(key)
 }
 
-export const COUNTDOWN_LEAGUES = ['mlb', 'nba', 'nfl', 'epl', 'mls', 'bbl']
+export const COUNTDOWN_LEAGUES = ['mlb', 'nba', 'nfl', 'epl', 'mls', 'bbl', 'all']

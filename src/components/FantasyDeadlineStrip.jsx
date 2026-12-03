@@ -4,7 +4,7 @@ import FantasyLeagueIcon from './FantasyLeagueIcon'
 
 function DeadlineChip({ league, nextRound, loading, failed }) {
   const countdown = useCountdown(nextRound ? nextRound.deadline : null)
-  const display = loading ? '…' : failed ? '—' : !nextRound ? 'Done' : nextRound.provisional ? 'TBC' : (countdown ?? 'Locked')
+  const display = loading ? '…' : failed ? '—' : nextRound.provisional ? 'TBC' : (countdown ?? 'Locked')
 
   return (
     <div
@@ -24,7 +24,8 @@ export default function FantasyDeadlineStrip() {
   return (
     <div className="flex items-center gap-2 overflow-x-auto mb-6">
       <span className="text-[10px] font-bold text-slate-600 uppercase tracking-widest shrink-0">Deadlines</span>
-      {cards.map(({ league, nextRound, loading, failed }) => (
+      {/* A league whose season is over drops out until its next round is published. */}
+      {cards.filter(c => c.nextRound || c.failed).map(({ league, nextRound, loading, failed }) => (
         <DeadlineChip key={league.id} league={league} nextRound={nextRound} loading={loading} failed={failed} />
       ))}
     </div>

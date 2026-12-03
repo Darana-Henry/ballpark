@@ -124,7 +124,7 @@ export default function DeadlinesView() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-        {cards.map(({ league, nextRound, loading, failed }) => (
+        {cards.filter(c => c.nextRound || c.failed).map(({ league, nextRound, loading, failed }) => (
           <DeadlineCard key={league.id} league={league} nextRound={nextRound} loading={loading} failed={failed} />
         ))}
       </div>

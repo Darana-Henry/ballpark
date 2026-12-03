@@ -30,18 +30,25 @@ export function projectPoints(player, games) {
  * Taking the minimums first and filling greedily always finds the top total.
  * `squad` items need `position` and `projection.points`.
  *
+ * `scoring.limits` replaces the formation limits where the game's differ (Serie A's
+ * formations need 3 midfielders).
+ *
  * With `scoring.stars` (the Bundesliga) there's no captain: `stars` are the
  * best starting defender, midfielder and forward, who score 1.5×.
  */
-export function pickLineup(squad, scoring = {}) {
+export function pickLineup(allSquad, scoring = {}) {
+  // A coach (position 5) isn't in the XI or on the bench: he's always picked.
+  const coach = allSquad.find(p => p.position === 5) ?? null
+  const squad = allSquad.filter(p => p.position !== 5)
   const best = list => [...list].sort((a, b) => b.projection.points - a.projection.points)
   const byPosition = pos => best(squad.filter(p => p.position === pos))
+  const limits = scoring.limits ?? LIMITS
   const starters = new Set()
-  for (const [pos, [min]] of Object.entries(LIMITS)) byPosition(Number(pos)).slice(0, min).forEach(p => starters.add(p))
+  for (const [pos, [min]] of Object.entries(limits)) byPosition(Number(pos)).slice(0, min).forEach(p => starters.add(p))
   const count = pos => [...starters].filter(p => p.position === pos).length
   for (const p of best(squad)) {
     if (starters.size === 11) break
-    if (!starters.has(p) && count(p.position) < LIMITS[p.position][1]) starters.add(p)
+    if (!starters.has(p) && count(p.position) < limits[p.position][1]) starters.add(p)
   }
   const xi = best([...starters])
   // The game's bench: the spare keeper in the first slot, then outfielders by projection.
@@ -54,6 +61,7 @@ export function pickLineup(squad, scoring = {}) {
     captain: scoring.stars ? null : xi[0] ?? null,
     vice: scoring.stars ? null : xi[1] ?? null,
     stars,
+    coach,
     formation: [2, 3, 4].map(count).join('-'),
   }
 }

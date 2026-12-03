@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFantasyData, useLabels, perLeague } from '../contexts/fantasyData'
-import { withForm, availability } from '../utils/fantasyPlayers'
+import { withForm, availability, withCoaches } from '../utils/fantasyPlayers'
 import { upcomingFixtures } from '../utils/fantasyFixtures'
 import { projectPoints, pickLineup } from '../utils/fantasyLineup'
 import { derivePlan } from '../utils/fantasyPlan'
@@ -29,7 +29,7 @@ function Replacements({ player, onClose }) {
   const { data } = useFantasyData()
   const { plan, RULES, SQUAD_INFO, ROUND, HORIZON } = derivePlan(data)
   const games = useGames()
-  const { R, C, K } = useLabels()
+  const { R, C, U, K } = useLabels()
   const owned = plan.squad.find(p => p.id === player.id)
   const options = owned ? replacementsFor(owned, { ...plan.common, horizon: HORIZON }, 5) : []
   const sale = sellPrice(owned ?? player, RULES.sellOnFee)
@@ -44,14 +44,14 @@ function Replacements({ player, onClose }) {
         <button onClick={onClose} className="ml-auto text-[11px] text-slate-500 hover:text-slate-300">Close</button>
       </header>
       <p className="text-[11px] text-slate-500 mb-2">
-        Sells for {C}{sale.toFixed(1)}m · up to {C}{(sale + SQUAD_INFO.bank).toFixed(1)}m to spend · gain in projected pts over {rounds} (your best XI + {K})
+        Sells for {C}{sale.toFixed(1)}{U} · up to {C}{(sale + SQUAD_INFO.bank).toFixed(1)}{U} to spend · gain in projected pts over {rounds} (your best XI + {K})
       </p>
       {options.length ? (
         <div className="flex flex-col gap-1">
           {options.map(o => <SwapLine key={o.in.id} swap={o} games={games(o.in)} showOut={false} />)}
         </div>
       ) : (
-        <p className="text-xs text-slate-500 py-2">No one in budget at this position: they'd need {C}{(sale + SQUAD_INFO.bank).toFixed(1)}m or less and a club you have fewer than {RULES.squadTeamLimit} players from.</p>
+        <p className="text-xs text-slate-500 py-2">No one in budget at this position: they'd need {C}{(sale + SQUAD_INFO.bank).toFixed(1)}{U} or less and a club you have fewer than {RULES.squadTeamLimit} players from.</p>
       )}
       {options.length > 0 && options[0].gain < 0.05 && (
         <p className="text-[11px] text-slate-500 mt-2">No replacement beats keeping this player over {rounds}.</p>
@@ -70,7 +70,7 @@ export default function FantasyMyTeam() {
     if (!PICKS.length || ROUND > LAST) return null
     const { byTeam } = upcomingFixtures(data.fixtures, data.teams, ROUND, 1)
     const squad = PICKS.flatMap(pick => {
-      const p = data.players.find(x => x.id === pick.id)
+      const p = withCoaches(data).find(x => x.id === pick.id)
       if (!p) return []
       const player = { ...withForm(p), availability: availability(p), pick }
       const games = byTeam.get(p.team)?.[0] ?? []
@@ -86,10 +86,11 @@ export default function FantasyMyTeam() {
   const { starters, captain, vice, stars, formation } = lineup
   const startingIds = new Set(starters.map(p => p.id))
   // Against the lineup the user actually fielded last round.
-  const changeOf = p => (startingIds.has(p.id) ? (p.pick.bench ? 'in' : null) : (p.pick.bench ? null : 'out'))
-  // A captain counts twice; star players (the Bundesliga's) half again each.
-  const bonus = stars.length ? 0.5 * stars.reduce((sum, p) => sum + p.projection.points, 0) : captain?.projection.points ?? 0
-  const total = starters.reduce((sum, p) => sum + p.projection.points, 0) + bonus
+  const changeOf = p => (p.position === 5 ? null : startingIds.has(p.id) ? (p.pick.bench ? 'in' : null) : (p.pick.bench ? null : 'out'))
+  // A captain counts twice (1.5× where the game says so, Serie A's); star players (the Bundesliga's) half again each.
+  const captainTimes = data.rules?.captainMultiplier ?? 2
+  const bonus = stars.length ? 0.5 * stars.reduce((sum, p) => sum + p.projection.points, 0) : (captainTimes - 1) * (captain?.projection.points ?? 0)
+  const total = starters.reduce((sum, p) => sum + p.projection.points, 0) + bonus + (lineup.coach?.projection.points ?? 0)
   const moves = starters.filter(p => p.pick.bench).length
   const lastCaptain = lineup.squad.find(p => p.pick.captain)
   const lastStars = new Set(lineup.squad.filter(p => p.pick.star).map(p => p.id))
@@ -110,7 +111,7 @@ export default function FantasyMyTeam() {
         {[
           [R === 'GW' ? 'Gameweek' : 'Matchday', `${R}${ROUND}`, `from your ${R}${data.mySquad.round} squad`],
           ['Formation', formation, data.mySquad.formation ? `best projected XI · you played ${data.mySquad.formation}` : 'best projected XI'],
-          ['Projected', `${total.toFixed(1)} pts`, stars.length ? 'star players at 1.5×' : 'captain counted twice'],
+          ['Projected', `${total.toFixed(1)} pts`, stars.length ? 'star players at 1.5×' : captainTimes === 2 ? 'captain counted twice' : `captain counted ${captainTimes}×`],
           stars.length
             ? ['Star players', short(stars), 'best DEF, MID and FWD']
             : ['Captain', captain?.shortName ?? '–', `vice ${vice?.shortName ?? '–'}`],

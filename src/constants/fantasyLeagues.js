@@ -2,7 +2,7 @@
 // written by scripts/fetch-fantasy-deadlines.mjs. calendarName is the short
 // name used in that script's calendar event titles.
 // emoji is the fallback shown if logoUrl fails to load (see FantasyLeagueIcon).
-// roundShort and currency label rounds and prices (GW and £ unless set).
+// roundShort, currency and priceUnit label rounds and prices (GW, £ and "m" unless set).
 // site is the game's own website, for links to a manager's team
 // (`<site>/entry/<id>/event/<round>`).
 export const FANTASY_LEAGUES = [
@@ -65,6 +65,10 @@ export const FANTASY_LEAGUES = [
   },
   {
     id: 'serieA',
+    // Kickest's budget is 200 credits, not millions.
+    roundShort: 'MD',
+    currency: '',
+    priceUnit: ' CR',
     name: 'Serie A Fantasy',
     calendarName: 'Serie A',
     emoji: '🇮🇹',

@@ -36,7 +36,7 @@ function fixtureLabel(games, TEAMS, rounds) {
  */
 export function PlayerCard({ player, captain, vice, star, badge, rounds = 1, onClick, selected, price }) {
   const TEAMS = teamsOf(useFantasyData().data)
-  const { C } = useLabels()
+  const { C, U } = useLabels()
   const { projection, games } = player
   const shirt = STATUS_SHIRT[player.availability] ?? '#6366f1'
   const hint = [
@@ -78,7 +78,7 @@ export function PlayerCard({ player, captain, vice, star, badge, rounds = 1, onC
         {price && (
           <p
             className="flex flex-col items-center sm:flex-row sm:justify-center sm:gap-x-1 text-[9px] sm:text-[10px] leading-tight tabular-nums"
-            title={`Season points so far · price ${C}${price.now.toFixed(1)}m${price.sells != null && price.sells < price.now - 0.05 ? ` · you'd sell for ${C}${price.sells.toFixed(1)}m` : ''}`}
+            title={`Season points so far · price ${C}${price.now.toFixed(1)}${U}${price.sells != null && price.sells < price.now - 0.05 ? ` · you'd sell for ${C}${price.sells.toFixed(1)}${U}` : ''}`}
           >
             {player.total != null && <span className="text-slate-300 whitespace-nowrap">{Math.round(player.seasonPoints ?? player.total).toLocaleString('en-US')} pts</span>}
             {player.total != null && <span className="hidden sm:inline text-slate-600">|</span>}
@@ -120,7 +120,7 @@ export function Pitch({ children }) {
  * adds a card's badge, onClick and selected state.
  */
 export function SquadPitch({ lineup, rounds = 1, cardProps = () => ({}) }) {
-  const { starters, bench, captain, vice, stars = [] } = lineup
+  const { starters, bench, captain, vice, stars = [], coach } = lineup
   const card = p => <PlayerCard key={p.id} player={p} captain={p === captain} vice={p === vice} star={stars.includes(p)} rounds={rounds} {...cardProps(p)} />
   return (
     <>
@@ -143,6 +143,12 @@ export function SquadPitch({ lineup, rounds = 1, cardProps = () => ({}) }) {
           ))}
         </div>
       </div>
+      {coach && (
+        <div className="mt-3 rounded-2xl px-2 py-3" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <p className="text-[10px] uppercase tracking-wider text-slate-500 px-1 mb-2">Coach · always counts</p>
+          <div className="flex justify-evenly">{card(coach)}</div>
+        </div>
+      )}
     </>
   )
 }

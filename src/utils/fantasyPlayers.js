@@ -3,6 +3,14 @@
 
 export const POSITIONS = { 1: 'GK', 2: 'DEF', 3: 'MID', 4: 'FWD' }
 
+// Serie A's squad has a 16th slot, a coach, who costs budget and counts toward
+// the club limit like a player. He's position 5 in the planner only: the
+// tables and filters (POSITIONS) stay about players, and `data.coaches` holds
+// the coaches in player shape.
+export const COACH = 5
+export const positionLabel = position => POSITIONS[position] ?? 'COACH'
+export const withCoaches = data => (data.coaches?.length ? [...data.players, ...data.coaches] : data.players)
+
 const OFFICIAL_STATUS = { a: 'available', d: 'doubtful', i: 'injured', s: 'suspended', u: 'unavailable', n: 'unavailable' }
 
 // The official fantasy status wins; Transfermarkt fills in absences the game
@@ -16,8 +24,10 @@ export function availability(p) {
 }
 
 // Rounds a player wasn't in the game yet are null and count as 0.
+// Rounded to two decimals so a game with decimal points (Serie A's) doesn't
+// show float noise like 351.4000000000001.
 function sumLast(values, n) {
-  return values.slice(-n).reduce((sum, v) => sum + (v ?? 0), 0)
+  return Math.round(values.slice(-n).reduce((sum, v) => sum + (v ?? 0), 0) * 100) / 100
 }
 
 // A Bundesliga player the app export hasn't read in detail yet has no

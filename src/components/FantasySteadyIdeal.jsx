@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { FantasyDataContext, useFantasyData, useLabels } from '../contexts/fantasyData'
 import { derivePlan, rebuiltSquad } from '../utils/fantasyPlan'
 import { steadyData, OWN_RETURNS } from '../utils/fantasyActions'
-import { POSITIONS } from '../utils/fantasyPlayers'
+import { POSITIONS, positionLabel } from '../utils/fantasyPlayers'
 import FantasyIdealTeam from './FantasyIdealTeam'
 import { panelStyle } from './fantasyPlanShared'
 
@@ -26,7 +26,7 @@ function Differences({ data, steady }) {
   const byPos = (a, b) => a.position - b.position || b.price - a.price
   const only = now.filter(p => !inUsual.has(p.id)).sort(byPos)
   const dropped = usual.filter(p => !inNow.has(p.id)).sort(byPos)
-  const name = p => <span key={p.id}><span className="text-slate-500">{POSITIONS[p.position]}</span> {p.shortName}</span>
+  const name = p => <span key={p.id}><span className="text-slate-500">{positionLabel(p.position)}</span> {p.shortName}</span>
   const list = players => players.map((p, i) => <span key={p.id}>{i ? ', ' : ''}{name(p)}</span>)
   const span = HORIZON > 1 ? `${R}${ROUND}–${ROUND + HORIZON - 1}` : `${R}${ROUND}`
   return (

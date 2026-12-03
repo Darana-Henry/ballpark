@@ -9,14 +9,16 @@ export const useFantasyData = () => useContext(FantasyDataContext)
 
 /**
  * The league's round abbreviation and currency ("GW" and "£" unless it sets
- * its own), and `K`, what its doubled players are called: "captain", or
- * "star players" where three score 1.5× (the Bundesliga).
+ * its own), `U`, what follows a price ("m" for millions, or the league's
+ * `priceUnit`: " CR" for Serie A's credits), and `K`, what its doubled players
+ * are called: "captain", or "star players" where three score 1.5× (the Bundesliga).
  */
 export function useLabels() {
   const { league, data } = useContext(FantasyDataContext)
   return {
     R: league?.roundShort ?? 'GW',
     C: league?.currency ?? '£',
+    U: league?.priceUnit ?? 'm',
     K: data?.rules?.captaincy === 'stars' ? 'star players' : 'captain',
   }
 }

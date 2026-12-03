@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { useFantasyData, perLeague } from '../contexts/fantasyData'
+import { useFantasyData, useLabels, perLeague } from '../contexts/fantasyData'
 import { POSITIONS } from '../utils/fantasyPlayers'
 import Chip from './FilterChip'
 
@@ -48,6 +48,7 @@ const CHIP_NAMES = { wildcard: 'Wildcard', freehit: 'Free Hit', bboost: 'Bench B
 // team on the game's site, and a tap to show only that squad in the table.
 function TopTeams({ selected, onSelect }) {
   const { data, league } = useFantasyData()
+  const { R } = useLabels()
   const { ENTRIES, PLAYERS } = derive(data)
   const [all, setAll] = useState(false)
   const round = data.topManagers.round
@@ -56,7 +57,7 @@ function TopTeams({ selected, onSelect }) {
     <section className="rounded-xl p-3 mb-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
       <header className="flex items-baseline gap-2 mb-2">
         <h3 className="text-sm font-bold text-slate-100">Top teams</h3>
-        <span className="text-[11px] text-slate-500">GW{round} squads · tap a team to see its players below · ↗ opens it on the game's site</span>
+        <span className="text-[11px] text-slate-500">{R}{round} squads · tap a team to see its players below · ↗ opens it on the game's site</span>
         <button onClick={() => setAll(v => !v)} className="ml-auto text-[11px] text-slate-400 hover:text-slate-200 whitespace-nowrap">{all ? 'Top 10' : `All ${ENTRIES.length}`}</button>
       </header>
       <div className="grid sm:grid-cols-2 gap-1">
@@ -93,6 +94,7 @@ function TopTeams({ selected, onSelect }) {
 
 export default function FantasyTopManagers() {
   const { data } = useFantasyData()
+  const { R } = useLabels()
   const { TEAMS, ENTRIES } = derive(data)
   const [show, setShow] = useState('all')
   const [positions, setPositions] = useState(new Set())
@@ -125,9 +127,9 @@ export default function FantasyTopManagers() {
     <>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
         {[
-          ['Top', `${n} overall`, `squads for GW${data.topManagers.round}`],
+          ['Top', `${n} overall`, `squads for ${R}${data.topManagers.round}`],
           ['#1', `${ENTRIES[0].total} pts`, ENTRIES[0].name],
-          [`#${cutoff.rank}`, `${cutoff.total} pts`, 'top-50 cut-off'],
+          [`#${cutoff.rank}`, `${cutoff.total} pts`, `top-${n} cut-off`],
           ...(data.mySquad?.rank ? [[`You · #${data.mySquad.rank.toLocaleString('en-US')}`, `${data.mySquad.total} pts`, `${cutoff.total - data.mySquad.total} behind the top 50`]] : []),
         ].map(([label, value, note]) => (
           <div key={label} className="rounded-xl px-3 py-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>

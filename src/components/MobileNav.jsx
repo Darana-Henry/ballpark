@@ -11,6 +11,7 @@ const ALL_TABS = [
   { id: 'uclFantasy', name: 'UCL', emoji: '⭐' },
   { id: 'eliteserien', name: 'Elite', emoji: '🇳🇴' },
   { id: 'fpl', name: 'FPL', emoji: '👑' },
+  { id: 'serieAFantasy', name: 'Serie A', emoji: '🇮🇹' },
   { id: 'stats', name: 'Stats', emoji: '📊' },
 ]
 

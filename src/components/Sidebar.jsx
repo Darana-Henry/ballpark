@@ -230,7 +230,7 @@ export default function Sidebar({ activeLeague, onLeagueChange }) {
         </button>
         {/* [view id, fantasy league, label] */}
         {/* Alphabetical */}
-        {[['allsvenskan', 'allsvenskan', 'Allsvenskan'], ['bundesligaFantasy', 'bundesliga', 'Bundesliga'], ['uclFantasy', 'championsLeague', 'Champions League'], ['eliteserien', 'eliteserien', 'Eliteserien'], ['fpl', 'premierLeague', 'Premier League']].map(([id, leagueId, name]) => (
+        {[['allsvenskan', 'allsvenskan', 'Allsvenskan'], ['bundesligaFantasy', 'bundesliga', 'Bundesliga'], ['uclFantasy', 'championsLeague', 'Champions League'], ['eliteserien', 'eliteserien', 'Eliteserien'], ['fpl', 'premierLeague', 'Premier League'], ['serieAFantasy', 'serieA', 'Serie A']].map(([id, leagueId, name]) => (
           <button
             key={id}
             onClick={() => onLeagueChange(id)}

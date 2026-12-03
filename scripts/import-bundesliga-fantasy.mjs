@@ -151,6 +151,14 @@ function buildFixtures(events, clubByEspnId, knownRounds) {
 }
 
 // ── Merge the dated folders ──────────────────────────────────────────────
+// Prices the user read off the app for players a run exported without one
+// (the MD11 run, 2026-12-03). Only used while the export's price is empty.
+const PRICE_FALLBACK = {
+  'leopold-zingerle|rb-leipzig': 5.75,
+  'benno-kaltefleiter|rb-leipzig': 3.42,
+  'viggo-gebel|rb-leipzig': 3.42,
+}
+
 function readExports() {
   const folders = readdirSync(DIR).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f)).sort()
   if (!folders.length) throw new Error(`no dated export folders in ${DIR}`)
@@ -162,6 +170,7 @@ function readExports() {
   let myTeam = null
   let info = null
   let run = null
+  let unpriced = []
   for (const name of folders) {
     const folder = join(DIR, name)
     // The player list (price, status, totals…) is the newest run's alone; a
@@ -169,9 +178,17 @@ function readExports() {
     // detail carries over, since a run in progress writes thin rows.
     const list = readCsv(folder, 'players.csv')
     if (list) {
+      unpriced = []
       const everRead = new Set([...players.values()].filter(p => p.everRead).map(p => p.player_key))
       players.clear()
-      for (const p of list) players.set(p.player_key, { ...p, everRead: everRead.has(p.player_key) || p.details_read === 'true' })
+      for (const p of list) {
+        // A player the export left unpriced takes the price the user read
+        // off the app, else is left out: the planner would take an empty
+        // price as free. The export's own price always wins.
+        if (!(Number(p.price) > 0) && PRICE_FALLBACK[p.player_key]) p.price = String(PRICE_FALLBACK[p.player_key])
+        if (!(Number(p.price) > 0)) { unpriced.push(p.player_key); continue }
+        players.set(p.player_key, { ...p, everRead: everRead.has(p.player_key) || p.details_read === 'true' })
+      }
     }
     for (const r of readCsv(folder, 'player_rounds.csv') ?? []) rounds.set(`${r.player_key}|${r.round}`, r)
     // A player's matchday breakdown is replaced whole by a newer folder's.
@@ -193,7 +210,7 @@ function readExports() {
     info = readCsv(folder, 'my_team_info.csv')?.[0] ?? info
     run = { ...(readCsv(folder, 'run_info.csv')?.[0] ?? {}), folder: name }
   }
-  return { folders, players, rounds, actions, myRounds, lineups, myTeam, info, run }
+  return { folders, players, rounds, actions, myRounds, lineups, myTeam, info, run, unpriced }
 }
 
 // ── History archive (as the other leagues keep it) ───────────────────────
@@ -451,7 +468,7 @@ try {
 }`
   writeFileSync(OUT, json + '\n')
   const mismatched = [...knownRounds].filter(([pair, r]) => fixtures.find(f => `${f.home}-${f.away}` === pair)?.round !== r).length
-  console.log(`${LOG} ${players.length} players (${unread} not read in detail yet), ${teamRows.length} clubs, through matchday ${lastRound} from ${ex.folders.length} export folder(s); ${fixtures.length} fixtures${mismatched ? ` (${mismatched} disagree with the export's matchdays)` : ''}; ${penaltyNote}; ${transfermarktNote}; history: ${historyRounds} matchdays of ${season}${gaps.length ? `; ${gaps.length} matchday breakdown(s) balanced to player_rounds: ${gaps.join(', ')}` : ''}${exportWarnings(ex.run.warnings) ? `; export warnings: ${exportWarnings(ex.run.warnings)}` : ''}`)
+  console.log(`${LOG} ${players.length} players (${unread} not read in detail yet), ${teamRows.length} clubs, through matchday ${lastRound} from ${ex.folders.length} export folder(s); ${fixtures.length} fixtures${mismatched ? ` (${mismatched} disagree with the export's matchdays)` : ''}; ${penaltyNote}; ${transfermarktNote}; history: ${historyRounds} matchdays of ${season}${ex.unpriced.length ? `; left out ${ex.unpriced.length} player(s) with no price: ${ex.unpriced.join(', ')}` : ''}${gaps.length ? `; ${gaps.length} matchday breakdown(s) balanced to player_rounds: ${gaps.join(', ')}` : ''}${exportWarnings(ex.run.warnings) ? `; export warnings: ${exportWarnings(ex.run.warnings)}` : ''}`)
 } catch (err) {
   console.log(`${LOG} failed (${err.message}); keeping the existing ${OUT}`)
   process.exitCode = 1

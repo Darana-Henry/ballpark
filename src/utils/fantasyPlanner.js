@@ -28,11 +28,20 @@ export function projectRounds(players, fixtures, teams, fromRound, count) {
   return { rounds, byPlayer }
 }
 
-/** How a league scores a squad, from its `rules`: stars or a captain, and the squad shape. */
+/**
+ * How a league scores a squad, from its `rules`: stars or a captain (counted
+ * `captain`×, 2 unless the game says otherwise), the squad shape and the
+ * formation limits where they differ from the default (fantasyLineup.js).
+ */
 export function scoringFor(rules) {
-  return { stars: rules?.captaincy === 'stars', shape: rules?.squadShape ?? null }
+  return { stars: rules?.captaincy === 'stars', shape: rules?.squadShape ?? null, captain: rules?.captainMultiplier ?? 2, limits: rules?.formationLimits ?? null }
 }
-const CAPTAIN = { stars: false, shape: null }
+const CAPTAIN = { stars: false, shape: null, captain: 2, limits: null }
+// Squad places per position: 2 keepers, 5 defenders, 5 midfielders, 3 forwards (and,
+// where the game has one, a coach at 5: see quotaFor).
+const QUOTA = { 1: 2, 2: 5, 3: 5, 4: 3 }
+export const quotaFor = rules => ({ ...QUOTA, ...(rules?.coach ? { 5: 1 } : {}) })
+const DEFAULT_LIMITS = { 1: [1, 1], 2: [3, 5], 3: [2, 5], 4: [1, 3] }
 
 /** The best XI, bench and captain (or star players) of `squad` in round index `i`. */
 export function lineupIn(squad, projected, i, scoring = CAPTAIN) {
@@ -49,15 +58,17 @@ const byDesc = (a, b) => b - a
 export function squadScore(squad, projected, horizon, from = 0, scoring = CAPTAIN) {
   let total = 0
   for (let i = from; i < from + horizon; i++) {
-    const pts = { 1: [], 2: [], 3: [], 4: [] }
+    const pts = { 1: [], 2: [], 3: [], 4: [], 5: [] }
     for (const p of squad) pts[p.position].push(projected.get(p.id).perRound[i] ?? 0)
     for (const list of Object.values(pts)) list.sort(byDesc)
-    const starters = [...pts[1].slice(0, 1), ...pts[2].slice(0, 3), ...pts[3].slice(0, 2), ...pts[4].slice(0, 1)]
-    const rest = [...pts[2].slice(3, 5), ...pts[3].slice(2, 5), ...pts[4].slice(1, 3)].sort(byDesc).slice(0, 11 - starters.length)
+    const limits = scoring.limits ?? DEFAULT_LIMITS
+    const starters = [1, 2, 3, 4].flatMap(pos => pts[pos].slice(0, limits[pos][0]))
+    const rest = [2, 3, 4].flatMap(pos => pts[pos].slice(limits[pos][0], limits[pos][1])).sort(byDesc).slice(0, 11 - starters.length)
     const bonus = scoring.stars
       ? 0.5 * [2, 3, 4].reduce((s, pos) => s + Math.max(0, pts[pos][0] ?? 0), 0)
-      : Math.max(0, ...starters, ...rest)
-    total += sum(starters) + sum(rest) + bonus
+      : (scoring.captain - 1) * Math.max(0, ...starters, ...rest)
+    // A coach (position 5) always scores: one per squad, outside the XI and the captain.
+    total += sum(starters) + sum(rest) + bonus + (pts[5][0] ?? 0)
   }
   return total
 }
@@ -82,7 +93,7 @@ function clubCounts(squad) {
 // within its range (keepers are always swapped for keepers).
 function positionFits(out, cand, counts, shape) {
   if (cand.position === out.position) return true
-  if (!shape || out.position === 1 || cand.position === 1) return false
+  if (!shape || out.position === 1 || cand.position === 1 || out.position === 5 || cand.position === 5) return false
   return counts[out.position] - 1 >= shape[out.position][0] && counts[cand.position] + 1 <= shape[cand.position][1]
 }
 
@@ -92,7 +103,7 @@ function positionFits(out, cand, counts, shape) {
 function swaps({ current, money, pool, score, base, teamLimit, sellOnFee, shape = null, outs = current, keep = 5 }) {
   const owned = new Set(current.map(p => p.id))
   const perClub = clubCounts(current)
-  const counts = { 1: 0, 2: 0, 3: 0, 4: 0 }
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
   for (const p of current) counts[p.position]++
   return outs.map(out => {
     const budget = money + sellPrice(out, sellOnFee)
@@ -157,7 +168,7 @@ export function bestSquad({ squad, pool, bank, score, rank, teamLimit, sellOnFee
   let money = bank
   let base = score(current)
   const opts = { pool, score, teamLimit, sellOnFee, shape }
-  const shortlist = Object.fromEntries([1, 2, 3, 4].map(pos => {
+  const shortlist = Object.fromEntries([...new Set(squad.map(p => p.position))].map(pos => {
     const at = pool.filter(p => p.position === pos)
     const top = [...at].sort((a, b) => rank(b) - rank(a)).slice(0, 10)
     const cheap = [...at].sort((a, b) => a.price - b.price).slice(0, 3)
@@ -264,9 +275,8 @@ export function chipTransfers(name, { squad, pool, bank, projected, horizon, tea
  * The best squad money can't buy for round index `i`: the top projected
  * players at each position, at most `teamLimit` per club.
  */
-export function dreamSquad(pool, projected, i, teamLimit) {
+export function dreamSquad(pool, projected, i, teamLimit, quota = { ...QUOTA }) {
   const ranked = [...pool].sort((a, b) => projected.get(b.id).perRound[i] - projected.get(a.id).perRound[i])
-  const quota = { 1: 2, 2: 5, 3: 5, 4: 3 }
   const perClub = new Map()
   const squad = []
   for (const p of ranked) {

@@ -1,5 +1,5 @@
 import { useFantasyData, useLabels } from '../contexts/fantasyData'
-import { POSITIONS } from '../utils/fantasyPlayers'
+import { positionLabel } from '../utils/fantasyPlayers'
 import { DIFFICULTY } from '../utils/fantasyFixtures'
 import { derivePlan } from '../utils/fantasyPlan'
 import { panelStyle, fmt } from './fantasyPlanShared'
@@ -32,7 +32,7 @@ export function PlayerSide({ player, price, total, games, muted }) {
     <div className="min-w-0 flex-1">
       <p className={`text-sm font-semibold truncate ${muted ? 'text-slate-400' : 'text-slate-100'}`} title={player.fullName}>{player.name}</p>
       <p className="text-[11px] text-slate-500 truncate">
-        {POSITIONS[player.position]} · {TEAMS[player.team].short} · {C}{price.toFixed(1)} · {total.toFixed(1)} pts
+        {positionLabel(player.position)} · {TEAMS[player.team].short} · {C}{price.toFixed(1)} · {total.toFixed(1)} pts
       </p>
       <div className="mt-1"><Fixtures games={games} /></div>
     </div>

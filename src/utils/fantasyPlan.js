@@ -5,11 +5,11 @@
 // the chip plan are cached per league too: they're the slow part.
 
 import { perLeague } from '../contexts/fantasyData'
-import { POSITIONS, withForm, availability } from './fantasyPlayers'
+import { POSITIONS, COACH, withForm, availability, withCoaches } from './fantasyPlayers'
 import { pickLineup } from './fantasyLineup'
 import { nextRound } from './fantasyFixtures'
 import {
-  projectRounds, planTransfers, squadScore, bestSquad, dreamSquad, chipBonus, chipTransfers, CHIPS, scoringFor,
+  projectRounds, planTransfers, squadScore, bestSquad, dreamSquad, chipBonus, chipTransfers, CHIPS, scoringFor, quotaFor,
 } from './fantasyPlanner'
 
 export const OUT = new Set(['injured', 'suspended', 'unavailable'])
@@ -20,8 +20,8 @@ export const CHIP_WINDOW = 5
 // A wildcard is judged over the 3 rounds from when it's played, like transfers.
 const REBUILD_ROUNDS = 3
 
-// A squad is 2 keepers, 5 defenders, 5 midfielders and 3 forwards in every game here.
-const QUOTA = { 1: 2, 2: 5, 3: 5, 4: 3 }
+// A squad is 2 keepers, 5 defenders, 5 midfielders and 3 forwards in every game
+// here (quotaFor), plus a coach in Serie A's.
 
 export const derivePlan = perLeague(data => {
   const SQUAD_INFO = data.mySquad
@@ -39,7 +39,8 @@ export const derivePlan = perLeague(data => {
 })
 
 function build(data, { SQUAD_INFO, RULES, ROUND, LAST, HORIZON }) {
-  const players = data.players.map(p => ({ ...withForm(p), availability: availability(p) }))
+  // Coaches (Serie A) are planned like players, as position 5.
+  const players = withCoaches(data).map(p => ({ ...withForm(p), availability: availability(p) }))
   const { rounds, byPlayer } = projectRounds(players, data.fixtures, data.teams, ROUND, LAST - ROUND + 1)
   const picks = new Map((SQUAD_INFO?.picks ?? []).map(p => [p.id, p]))
   // A game that doesn't show what was paid (the Bundesliga's) sells at market value.
@@ -49,7 +50,8 @@ function build(data, { SQUAD_INFO, RULES, ROUND, LAST, HORIZON }) {
   // Buyable: fit, has played, and among the 40 best projections at their
   // position over the rounds in question; plus each position's 3 cheapest
   // fit players, the bench fodder that pays for a rebuild's stars.
-  const poolFor = (from, count) => Object.keys(POSITIONS).flatMap(pos => {
+  const positions = [...Object.keys(POSITIONS), ...(RULES.coach ? [String(COACH)] : [])]
+  const poolFor = (from, count) => positions.flatMap(pos => {
     const fit = players.filter(p => p.position === Number(pos) && !OUT.has(p.availability))
     // Points count as having played: an export not yet read in detail has no minutes.
     const best = fit.filter(p => p.minutesTotal > 0 || p.total > 0).sort((a, b) => total(b, from, count) - total(a, from, count)).slice(0, 40)
@@ -59,7 +61,7 @@ function build(data, { SQUAD_INFO, RULES, ROUND, LAST, HORIZON }) {
   const pool = poolFor(0, HORIZON)
   const bank = SQUAD_INFO ? SQUAD_INFO.bank : RULES.budget ?? 100
   const scoring = scoringFor(RULES)
-  const common = { squad, pool, bank, projected: byPlayer, teamLimit: RULES.squadTeamLimit, sellOnFee: RULES.sellOnFee ?? 0, scoring, pointsScale: RULES.pointsScale ?? 1 }
+  const common = { squad, pool, bank, quota: quotaFor(RULES), projected: byPlayer, teamLimit: RULES.squadTeamLimit, sellOnFee: RULES.sellOnFee ?? 0, scoring, pointsScale: RULES.pointsScale ?? 1 }
   const transfers = squad.length
     ? planTransfers({ ...common, horizon: HORIZON, maxMoves: MAX_MOVES })
     : { moves: [], singles: [], gain: 0 }
@@ -97,8 +99,8 @@ const rebuilt = perLeague(() => new Map())
 
 // The cheapest 15 that fill every position within the club limit: fit
 // players only, the ones who've played first among equal prices.
-function cheapestSquad(players, budget, teamLimit) {
-  const left = { ...QUOTA }
+function cheapestSquad(players, budget, teamLimit, quota) {
+  const left = { ...quota }
   const perClub = new Map()
   const squad = []
   const byPrice = players
@@ -126,7 +128,7 @@ export function rebuiltSquad(data, from, count) {
     const { byPlayer, squad, poolFor, total, common, players } = plan
     const score = s => squadScore(s, byPlayer, count, from, common.scoring)
     // From scratch, the search starts at the cheapest legal squad and spends the rest.
-    const start = squad.length ? { squad, bank: common.bank } : cheapestSquad(players, common.bank, common.teamLimit)
+    const start = squad.length ? { squad, bank: common.bank } : cheapestSquad(players, common.bank, common.teamLimit, common.quota)
     const result = bestSquad({
       squad: start.squad, pool: poolFor(from, count), bank: start.bank, score,
       rank: p => total(p, from, count), teamLimit: common.teamLimit, sellOnFee: common.sellOnFee, shape: common.scoring.shape,
@@ -181,7 +183,7 @@ export const chipPlan = perLeague(data => {
         return { ...r, value, players }
       }
       if (meta.kind === 'unlimited') {
-        const dream = dreamSquad(poolFor(r.i, 1), byPlayer, r.i, RULES.squadTeamLimit)
+        const dream = dreamSquad(poolFor(r.i, 1), byPlayer, r.i, RULES.squadTeamLimit, quotaFor(RULES))
         return { ...r, value: squadScore(dream, byPlayer, 1, r.i) - squadScore(squad, byPlayer, 1, r.i), squad: dream, count: 1 }
       }
       const count = meta.kind === 'rebuild' ? Math.min(REBUILD_ROUNDS, LAST - r.round + 1) : 1

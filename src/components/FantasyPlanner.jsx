@@ -50,7 +50,7 @@ function Move({ move, plan, index }) {
 export default function FantasyPlanner() {
   const { SQUAD_INFO, RULES, ROUND, HORIZON, plan } = derivePlan(useFantasyData().data)
   const games = useGames()
-  const { R, C, K } = useLabels()
+  const { R, C, U, K } = useLabels()
   const [count, setCount] = useState(1)
 
   if (!plan) {
@@ -70,7 +70,9 @@ export default function FantasyPlanner() {
   const maxMoves = noHits && !unlimited ? Math.min(MAX_MOVES, SQUAD_INFO.freeTransfers) : MAX_MOVES
   const transferTile = unlimited
     ? ['Transfers', 'Unlimited', `break before ${R}${ROUND}`]
-    : noHits
+    : RULES.maxFreeTransfers === 0
+      ? ['Transfers', `−${SQUAD_INFO.transferCost} pts each`, 'no free transfers · each is a hit']
+      : noHits
       ? ['Transfers', SQUAD_INFO.freeTransfers, `this window · no extras allowed`]
       : ['Free transfers', SQUAD_INFO.freeTransfers, `estimated · −${SQUAD_INFO.transferCost} pts per extra`]
 
@@ -80,7 +82,7 @@ export default function FantasyPlanner() {
         {[
           ['Planning for', roundsLabel, `from your ${R}${SQUAD_INFO.round} squad`],
           transferTile,
-          ['In the bank', `${C}${SQUAD_INFO.bank.toFixed(1)}m`, RULES.sellOnFee ? `sell-on fee ${RULES.sellOnFee * 100}% of a rise` : 'players sell at market value'],
+          ['In the bank', `${C}${SQUAD_INFO.bank.toFixed(1)}${U}`, RULES.sellOnFee ? `sell-on fee ${RULES.sellOnFee * 100}% of a rise` : 'players sell at market value'],
         ].map(([label, value, note]) => (
           <div key={label} className="rounded-xl px-3 py-2" style={panelStyle}>
             <p className="text-[10px] uppercase tracking-wider text-slate-500">{label}</p>
@@ -114,7 +116,7 @@ export default function FantasyPlanner() {
           <p className="text-xs text-slate-400 mt-2">
             {fmt(gain)} projected pts over {roundsLabel}
             {hits > 0 && <> · <span className="text-red-400">−{hits} hit</span> · net <span className={gain - hits > 0 ? 'text-emerald-400' : 'text-red-400'}>{fmt(gain - hits)}</span></>}
-            {' '}· {C}{bankAfter.toFixed(1)}m left
+            {' '}· {C}{bankAfter.toFixed(1)}{U} left
             {moves.length < count && ` · only ${moves.length} transfer${moves.length > 1 ? 's' : ''} improve${moves.length > 1 ? '' : 's'} the squad`}
           </p>
         </>
@@ -148,7 +150,9 @@ export default function FantasyPlanner() {
         Projections are the My team ones (form × fixture × chance of playing), scored as your best XI plus {K} each round, so bench upgrades count for little.
         {RULES.squadShape && ' Outfield players can be swapped across positions while the squad keeps 4–6 defenders, 4–6 midfielders and 2–4 forwards.'}
         {RULES.sellOnFee ? ` Sell prices include the ${RULES.sellOnFee * 100}% sell-on fee.` : ' Players sell at their current market value.'}
-        {noHits
+        {RULES.maxFreeTransfers === 0
+          ? ` There are no free transfers: each costs ${SQUAD_INFO.transferCost} pts off the next round, except in the game's breaks.`
+          : noHits
           ? ` You get ${SQUAD_INFO.freeTransfers} transfers a window with no extras, and unlimited ones in the game's breaks.`
           : ' Free transfers are replayed from your history and checked against the hits you paid.'}
         {' '}Transfers you've already made for {R}{ROUND} don't show until the next update.

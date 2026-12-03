@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useFantasyData, useLabels } from '../contexts/fantasyData'
-import { POSITIONS } from '../utils/fantasyPlayers'
+import { positionLabel } from '../utils/fantasyPlayers'
 import { derivePlan, rebuiltSquad, squadLineup } from '../utils/fantasyPlan'
 import { sellPrice } from '../utils/fantasyPlanner'
 import { pairMoves, facts, whySwap, whyPick } from '../utils/fantasyExplain'
@@ -26,7 +26,7 @@ function Row({ p, price, tone, from, count, onSelect, selected }) {
       className={`w-full text-left flex items-center gap-2 text-xs rounded-lg px-3 py-1.5 ${onSelect ? 'hover:bg-white/[0.06]' : ''} ${selected ? 'ring-1 ring-amber-300/70' : ''}`}
       style={panelStyle}
     >
-      <span className="w-8 text-[10px] font-semibold text-slate-500">{POSITIONS[p.position]}</span>
+      <span className="w-8 text-[10px] font-semibold text-slate-500">{positionLabel(p.position)}</span>
       <span className="flex-1 min-w-0 truncate">
         <span className={tone}>{p.name}</span>
         <span className="text-slate-500"> · {TEAMS[p.team].short} · {C}{price.toFixed(1)}</span>
@@ -68,7 +68,7 @@ function Side({ player, f, price, tone, from, count, heading }) {
     <div className="flex-1 min-w-0 rounded-xl p-2.5 bg-white/[0.03]">
       <p className={`text-[10px] uppercase tracking-wider ${tone}`}>{heading ?? (tone.includes('emerald') ? 'Bring in' : 'Drop')}</p>
       <p className="text-sm font-semibold text-slate-100 truncate" title={player.fullName}>{player.name}</p>
-      <p className="text-[11px] text-slate-500">{POSITIONS[player.position]} · {TEAMS[player.team].short} · {C}{price.toFixed(1)}</p>
+      <p className="text-[11px] text-slate-500">{positionLabel(player.position)} · {TEAMS[player.team].short} · {C}{price.toFixed(1)}</p>
       <div className="my-1.5"><Fixtures games={games(player, from, count)} /></div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[11px]">
         <dt className="text-slate-500">Projected</dt><dd className="text-right font-bold text-slate-100 tabular-nums">{f.projected.toFixed(1)}</dd>
@@ -86,6 +86,7 @@ function Side({ player, f, price, tone, from, count, heading }) {
 
 function Why({ id, moves, mine, from, count, label, onClose }) {
   const { plan, RULES } = derivePlan(useFantasyData().data)
+  const { C, U } = useLabels()
   const ref = useRef(null)
   useEffect(() => scrollIntoViewOnPhone(ref.current), [id])
   const move = moves.find(m => m.in.id === id || m.out.id === id)
@@ -95,7 +96,7 @@ function Why({ id, moves, mine, from, count, label, onClose }) {
     const sale = sellPrice(owned, RULES.sellOnFee)
     body = (
       <>
-        <p className="text-xs text-slate-300 leading-relaxed mb-3">{whySwap(move.in, owned, plan, from, count, label, sale)}</p>
+        <p className="text-xs text-slate-300 leading-relaxed mb-3">{whySwap(move.in, owned, plan, from, count, label, sale, C, U)}</p>
         <div className="flex gap-2">
           <Side player={move.in} f={facts(move.in, plan, from, count)} price={move.in.price} tone="text-emerald-400" from={from} count={count} />
           <Side player={owned} f={facts(owned, plan, from, count)} price={sale} tone="text-red-400" from={from} count={count} />
@@ -122,7 +123,7 @@ function Why({ id, moves, mine, from, count, label, onClose }) {
 // Tapping a player in a squad built from scratch: why they're in it.
 function WhyPick({ player, squad, from, count, label, onClose }) {
   const { plan } = derivePlan(useFantasyData().data)
-  const { C } = useLabels()
+  const { C, U } = useLabels()
   const ref = useRef(null)
   useEffect(() => scrollIntoViewOnPhone(ref.current), [player.id])
   return (
@@ -131,7 +132,7 @@ function WhyPick({ player, squad, from, count, label, onClose }) {
         <h3 className="text-sm font-bold text-slate-100">Why this player</h3>
         <button onClick={onClose} className="ml-auto text-[11px] text-slate-500 hover:text-slate-300">Close</button>
       </header>
-      <p className="text-xs text-slate-300 leading-relaxed mb-3">{whyPick(player, plan, from, count, label, squad, C)}</p>
+      <p className="text-xs text-slate-300 leading-relaxed mb-3">{whyPick(player, plan, from, count, label, squad, C, U)}</p>
       <Side player={player} f={facts(player, plan, from, count)} price={player.price} tone="text-emerald-400" heading="In the ideal team" from={from} count={count} />
     </section>
   )
@@ -142,7 +143,7 @@ function WhyPick({ player, squad, from, count, label, onClose }) {
 function FromScratch({ count, setCount }) {
   const { data } = useFantasyData()
   const { ROUND, HORIZON, plan } = derivePlan(data)
-  const { R, C, K } = useLabels()
+  const { R, C, U, K } = useLabels()
   const [selectedId, setSelectedId] = useState(null)
   const rounds = Math.min(count, HORIZON)
   const ideal = rebuiltSquad(data, 0, rounds)
@@ -159,14 +160,14 @@ function FromScratch({ count, setCount }) {
           <Chip active={rounds === 1} onClick={() => pick(1)}>Next round</Chip>
           {HORIZON > 1 && <Chip active={rounds > 1} onClick={() => pick(3)}>Next {HORIZON} rounds</Chip>}
         </div>
-        <span className="text-xs text-slate-600 ml-auto">Best 15 from scratch on the game's {C}{budget.toFixed(0)}m · tap a player for why</span>
+        <span className="text-xs text-slate-600 ml-auto">Best 15 from scratch on the game's {C}{budget.toFixed(0)}{U} · tap a player for why</span>
       </div>
 
       <div className="grid grid-cols-3 gap-2 mb-4 lg:max-w-[46rem]">
         {[
           ['Projected', `${ideal.score.toFixed(1)} pts`, `best XI + ${K}, ${label}`],
-          ['Cost', `${C}${cost.toFixed(1)}m`, `of ${C}${budget.toFixed(1)}m`],
-          ['Left over', `${C}${ideal.bank.toFixed(1)}m`, ideal.bank > 2 ? 'nothing better to spend it on' : 'in the bank'],
+          ['Cost', `${C}${cost.toFixed(1)}${U}`, `of ${C}${budget.toFixed(1)}${U}`],
+          ['Left over', `${C}${ideal.bank.toFixed(1)}${U}`, ideal.bank > 2 ? 'nothing better to spend it on' : 'in the bank'],
         ].map(([title, value, note]) => (
           <div key={title} className="rounded-xl px-3 py-2" style={panelStyle}>
             <p className="text-[10px] uppercase tracking-wider text-slate-500">{title}</p>
@@ -199,7 +200,7 @@ function FromScratch({ count, setCount }) {
 export default function FantasyIdealTeam() {
   const { data } = useFantasyData()
   const { SQUAD_INFO, RULES, ROUND, HORIZON, plan } = derivePlan(data)
-  const { R, C, K } = useLabels()
+  const { R, C, U, K } = useLabels()
   const [count, setCount] = useState(1)
   const [selectedId, setSelectedId] = useState(null)
 
@@ -231,7 +232,7 @@ export default function FantasyIdealTeam() {
           <Chip active={rounds === 1} onClick={() => { setCount(1); setSelectedId(null) }}>Next round</Chip>
           {HORIZON > 1 && <Chip active={rounds > 1} onClick={() => { setCount(3); setSelectedId(null) }}>Next {HORIZON} rounds</Chip>}
         </div>
-        <span className="text-xs text-slate-600 ml-auto">Best squad on your {C}{budget.toFixed(1)}m · <span className="text-emerald-400">new</span> = bring in · tap a player for why</span>
+        <span className="text-xs text-slate-600 ml-auto">Best squad on your {C}{budget.toFixed(1)}{U} · <span className="text-emerald-400">new</span> = bring in · tap a player for why</span>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 lg:max-w-[46rem]">
@@ -244,7 +245,7 @@ export default function FantasyIdealTeam() {
           noHits
             ? ['Allowed now', unlimited || !overLimit ? 'Yes' : 'Not all', unlimited ? `break before ${R}${ROUND}` : overLimit ? 'needs the next unlimited break' : 'this window']
             : ['Net', `${fmt(ideal.gain - hits)} pts`, hits ? 'after hits' : 'no hits'],
-          ['Left in bank', `${C}${ideal.bank.toFixed(1)}m`, `of ${C}${budget.toFixed(1)}m`],
+          ['Left in bank', `${C}${ideal.bank.toFixed(1)}${U}`, `of ${C}${budget.toFixed(1)}${U}`],
         ].map(([title, value, note]) => (
           <div key={title} className="rounded-xl px-3 py-2" style={panelStyle}>
             <p className="text-[10px] uppercase tracking-wider text-slate-500">{title}</p>

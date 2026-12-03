@@ -23,6 +23,7 @@ const AllsvenskanFantasyView = lazy(() => import('./views/AllsvenskanFantasyView
 const PremierLeagueFantasyView = lazy(() => import('./views/PremierLeagueFantasyView'))
 const ChampionsLeagueFantasyView = lazy(() => import('./views/ChampionsLeagueFantasyView'))
 const BundesligaFantasyView = lazy(() => import('./views/BundesligaFantasyView'))
+const SerieAFantasyView = lazy(() => import('./views/SerieAFantasyView'))
 
 function FirebaseBanner() {
   const [dismissed, setDismissed] = useState(false)
@@ -60,6 +61,7 @@ const VIEWS = {
   fpl: PremierLeagueFantasyView,
   uclFantasy: ChampionsLeagueFantasyView,
   bundesligaFantasy: BundesligaFantasyView,
+  serieAFantasy: SerieAFantasyView,
   stats: StatsView,
 }
 

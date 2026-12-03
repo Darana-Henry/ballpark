@@ -202,7 +202,7 @@ export default function FantasyPerformance() {
       <section className="rounded-xl p-3" style={panelStyle}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
           <h3 className="text-sm font-bold text-slate-100">Every season <span className="font-normal text-[11px] text-slate-500">· final overall rank, higher is better</span></h3>
-          <span className="text-[11px] text-slate-500">Best: {bestSeason.season} (#{num(bestSeason.rank)}) · * so far</span>
+          {bestSeason && <span className="text-[11px] text-slate-500">Best: {bestSeason.season} (#{num(bestSeason.rank)}) · * so far</span>}
         </div>
         {ranked.length > 1 && <LineChart
           series={[{ key: 'final', label: 'Final rank', color: COLORS[CURRENT], points: ranked.map(s => ({ x: startYear(s), y: s.rank })) }]}
@@ -236,7 +236,7 @@ export default function FantasyPerformance() {
                 <tr key={s.season} className="border-t border-white/5">
                   <td className="py-1.5 text-slate-300">{s.season}{s.live && <span className="text-slate-500"> · so far, {R}{round}</span>}</td>
                   <td className="py-1.5 text-right text-slate-100 font-semibold">{num(s.points)}</td>
-                  <td className="py-1.5 text-right text-slate-300">#{num(s.rank)}</td>
+                  <td className="py-1.5 text-right text-slate-300">{s.rank ? `#${num(s.rank)}` : '–'}</td>
                   <td className={`py-1.5 text-right ${change == null || s.live ? 'text-slate-600' : change > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                     {change == null || s.live ? '–' : <>{change > 0 ? '▲' : '▼'} {num(Math.abs(change))}<span className="hidden sm:inline"> places</span></>}
                   </td>

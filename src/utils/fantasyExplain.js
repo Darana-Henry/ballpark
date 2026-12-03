@@ -13,7 +13,7 @@ const ATTACK = new Set([3, 4])
  */
 export function pairMoves(ins, outs) {
   const byPrice = (a, b) => b.price - a.price
-  const moves = [1, 2, 3, 4].flatMap(pos => {
+  const moves = [1, 2, 3, 4, 5].flatMap(pos => {
     const i = ins.filter(p => p.position === pos).sort(byPrice)
     const o = outs.filter(p => p.position === pos).sort(byPrice)
     return i.map((p, k) => ({ in: p, out: o[k] })).filter(m => m.out)
@@ -45,7 +45,7 @@ export function facts(p, plan, from, count) {
  * A sentence on why `incoming` replaces `outgoing`, strongest reasons first.
  * `sale` is what the outgoing player sells for.
  */
-export function whySwap(incoming, outgoing, plan, from, count, label, sale = outgoing.price) {
+export function whySwap(incoming, outgoing, plan, from, count, label, sale = outgoing.price, C = '£', U = 'm') {
   const a = facts(incoming, plan, from, count)
   const b = facts(outgoing, plan, from, count)
   const name = p => p.shortName ?? p.name
@@ -75,7 +75,7 @@ export function whySwap(incoming, outgoing, plan, from, count, label, sale = out
   if (b.form - a.form >= 0.75 * unit) caveats.push(`${name(outgoing)} is in better form`)
   if (a.difficulty != null && b.difficulty != null && a.difficulty - b.difficulty >= 0.5) caveats.push(`${name(incoming)}'s fixtures are harder`)
   const price = incoming.price - sale
-  const money = Math.abs(price) >= 0.05 ? ` The swap ${price > 0 ? 'costs' : 'frees'} £${Math.abs(price).toFixed(1)}m${price < 0 ? ' for upgrades elsewhere' : ''}.` : ''
+  const money = Math.abs(price) >= 0.05 ? ` The swap ${price > 0 ? 'costs' : 'frees'} ${C}${Math.abs(price).toFixed(1)}${U}${price < 0 ? ' for upgrades elsewhere' : ''}.` : ''
   const why = reasons.length ? `: ${reasons.slice(0, 3).join(', ')}` : gain >= 0.05 ? ': a small edge in form and fixtures together' : (price < 0 ? ', and is cheaper' : '')
   return `${head}${why}.${caveats.length ? ` That's despite ${caveats.join(' and ')}.` : ''}${money}`
 }
@@ -86,7 +86,7 @@ export function whySwap(incoming, outgoing, plan, from, count, label, sale = out
  * what drives it, and why the cheapest player projecting more isn't picked.
  * `C` is the league's currency sign.
  */
-export function whyPick(player, plan, from, count, label, squad, C = '£') {
+export function whyPick(player, plan, from, count, label, squad, C = '£', U = 'm') {
   const squadIds = new Set(squad.map(p => p.id))
   const f = facts(player, plan, from, count)
   const name = p => p.shortName ?? p.name
@@ -106,7 +106,7 @@ export function whyPick(player, plan, from, count, label, squad, C = '£') {
   if (rival) {
     const gap = rival.price - player.price
     tail = gap > 0.05
-      ? ` ${name(rival)} projects more but costs ${C}${gap.toFixed(1)}m more, which the budget gets more points from elsewhere.`
+      ? ` ${name(rival)} projects more but costs ${C}${gap.toFixed(1)}${U} more, which the budget gets more points from elsewhere.`
       : squad.filter(p => p.team === rival.team && p.id !== player.id).length >= plan.common.teamLimit
         ? ` ${name(rival)} projects more for no more money, but their club already has the maximum in this squad.`
         : ` ${name(rival)} is a close alternative for no more money.`

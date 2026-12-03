@@ -84,6 +84,13 @@ const ESPN_WINDOWS = {
   // counts as between seasons, so no lookup happens while it's being played;
   // until ESPN lists the opener, the estimate is the same date as this year's.
   all: { path: 'soccer/swe.1', label: 'Allsvenskan opener', window: y => [`${y}0301`, `${y}0430`], estimate: y => new Date(y, 3, 4), year: now => (now.getMonth() >= 10 ? now.getFullYear() + 1 : now.getFullYear()), offSeason: now => now.getMonth() >= 11 || now.getMonth() <= 2 },
+  // Eliteserien runs March–December (last round 13 Dec); 2026 opened mid-March.
+  eliteserien: { path: 'soccer/nor.1', label: 'Eliteserien opener', window: y => [`${y}0301`, `${y}0331`], estimate: y => new Date(y, 2, 14), year: now => (now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear()), offSeason: now => (now.getMonth() === 11 && now.getDate() >= 14) || now.getMonth() <= 2 },
+  // The August–May leagues are between seasons June–August.
+  bundesliga: { path: 'soccer/ger.1', label: 'Bundesliga opener', window: y => [`${y}0801`, `${y}0831`], estimate: y => new Date(y, 7, 28), year: now => now.getFullYear(), offSeason: now => now.getMonth() >= 5 && now.getMonth() <= 7 },
+  seriea: { path: 'soccer/ita.1', label: 'Serie A opener', window: y => [`${y}0801`, `${y}0831`], estimate: y => new Date(y, 7, 22), year: now => now.getFullYear(), offSeason: now => now.getMonth() >= 5 && now.getMonth() <= 7 },
+  // League phase starts in September (qualifiers before it don't count).
+  ucl: { path: 'soccer/uefa.champions', label: 'Champions League opener', window: y => [`${y}0901`, `${y}0930`], estimate: y => new Date(y, 8, 8), year: now => now.getFullYear(), offSeason: now => now.getMonth() >= 5 && now.getMonth() <= 7 },
 }
 
 function thursdayAfterLaborDay(y) {
@@ -100,8 +107,11 @@ async function espnOpener(league, now) {
   const [from, to] = cfg.window(y)
   // Only regular-season games: preseason (NFL, NBA) and friendlies don't count.
   const events = await fetchScoreboardMonths(cfg.path, from, to).catch(() => [])
+  // Leagues with an off-season window: a game already played in it means the
+  // season has opened, so what's left isn't an opener.
+  if (cfg.offSeason && events.some(e => new Date(e.date) < now)) return null
   const firstEvent = events
-    .filter(e => (e.season?.type ?? 2) === 2 || league === 'epl' || league === 'mls' || league === 'all')
+    .filter(e => (e.season?.type ?? 2) === 2 || league === 'epl' || league === 'mls' || cfg.offSeason)
     .map(e => new Date(e.date))
     .filter(d => d >= now && d >= new Date(`${from.slice(0, 4)}-${from.slice(4, 6)}-${from.slice(6)}`))
     .sort((a, b) => a - b)[0]
@@ -125,4 +135,4 @@ export function fetchNextOpener(league, now = new Date()) {
   return cache.get(key)
 }
 
-export const COUNTDOWN_LEAGUES = ['mlb', 'nba', 'nfl', 'epl', 'mls', 'bbl', 'all']
+export const COUNTDOWN_LEAGUES = ['mlb', 'nba', 'nfl', 'epl', 'mls', 'bbl', 'all', 'eliteserien', 'bundesliga', 'seriea', 'ucl']

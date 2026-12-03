@@ -5,6 +5,10 @@ import { useNextSeason } from '../hooks/useNextSeason'
 // Leagues with a countdown but no tab of their own in LEAGUES.
 const EXTRA_LEAGUES = {
   all: { name: 'Allsvenskan', emoji: '🇸🇪', textClass: 'text-yellow-400' },
+  eliteserien: { name: 'Eliteserien', emoji: '🇳🇴', textClass: 'text-indigo-400' },
+  bundesliga: { name: 'Bundesliga', emoji: '🇩🇪', textClass: 'text-orange-400' },
+  seriea: { name: 'Serie A', emoji: '🇮🇹', textClass: 'text-teal-400' },
+  ucl: { name: 'UCL', emoji: '⭐', textClass: 'text-blue-400' },
 }
 const leagueInfo = league => LEAGUE_MAP[league] ?? EXTRA_LEAGUES[league]
 

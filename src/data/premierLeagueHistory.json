@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T12:43:56.771Z",
+  "generatedAt": "2026-12-07T18:22:24.952Z",
   "note": "Past seasons from the game's history (totals and final ranks); each season's finished rounds are archived by scripts/fetch-fantasy-players.mjs as they're played.",
   "seasons": [
     {"season":"2016/17","points":2239,"rank":36208},
@@ -12,7 +12,7 @@
     {"season":"2023/24","points":2427,"rank":254991},
     {"season":"2024/25","points":2472,"rank":206219},
     {"season":"2025/26","points":2263,"rank":366367},
-    {"season":"2026/27","points":802,"rank":547083,"live":true}
+    {"season":"2026/27","points":860,"rank":418641,"live":true}
   ],
   "rounds": {
     "2026/27": [
@@ -28,7 +28,8 @@
       {"round":10,"points":64,"total":658,"rank":2732079,"overallRank":656129,"hits":0,"bench":6},
       {"round":11,"points":39,"total":697,"rank":3687170,"overallRank":613197,"hits":0,"bench":3},
       {"round":12,"points":65,"total":762,"rank":550535,"overallRank":387244,"hits":0,"bench":14},
-      {"round":13,"points":40,"total":802,"rank":7094267,"overallRank":547083,"hits":0,"bench":3}
+      {"round":13,"points":40,"total":802,"rank":7094267,"overallRank":547083,"hits":0,"bench":3},
+      {"round":14,"points":58,"total":860,"rank":2364327,"overallRank":418641,"hits":0,"bench":13}
     ]
   }
 }

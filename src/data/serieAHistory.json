@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-03T10:59:48.990Z",
+  "generatedAt": "2026-12-09T04:56:58.659Z",
   "note": "The user's Serie A Fantasy (Kickest) seasons, imported from the exports by scripts/import-seriea-fantasy.mjs; rounds are kept once imported. hits and bench are null: the exports show neither (transfers made are in `transfers`).",
   "seasons": [
-    {"season":"2026/27","points":2815.54,"rank":null,"live":true}
+    {"season":"2026/27","points":3009.94,"rank":null,"live":true}
   ],
   "rounds": {
     "2026/27": [
@@ -18,7 +18,8 @@
       {"round":10,"points":193.4,"total":2016.84,"rank":2079,"overallRank":null,"hits":null,"bench":null,"transfers":3},
       {"round":11,"points":181.85,"total":2198.69,"rank":3587,"overallRank":null,"hits":null,"bench":null,"transfers":2},
       {"round":12,"points":361.45,"total":2560.14,"rank":405,"overallRank":null,"hits":null,"bench":null,"transfers":2},
-      {"round":13,"points":255.4,"total":2815.54,"rank":1827,"overallRank":null,"hits":null,"bench":null,"transfers":0}
+      {"round":13,"points":255.4,"total":2815.54,"rank":1827,"overallRank":null,"hits":null,"bench":null,"transfers":0},
+      {"round":14,"points":194.4,"total":3009.94,"rank":1392,"overallRank":null,"hits":null,"bench":null,"transfers":2}
     ]
   }
 }

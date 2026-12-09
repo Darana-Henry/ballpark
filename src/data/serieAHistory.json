@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T04:50:44.281Z",
+  "generatedAt": "2026-12-09T04:56:58.659Z",
   "note": "The user's Serie A Fantasy (Kickest) seasons, imported from the exports by scripts/import-seriea-fantasy.mjs; rounds are kept once imported. hits and bench are null: the exports show neither (transfers made are in `transfers`).",
   "seasons": [
     {"season":"2026/27","points":3009.94,"rank":null,"live":true}

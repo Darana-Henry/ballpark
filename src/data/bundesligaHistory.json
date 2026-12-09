@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T18:49:58.765Z",
+  "generatedAt": "2026-12-09T04:54:46.422Z",
   "note": "The user's Bundesliga Fantasy seasons, imported from the app exports by scripts/import-bundesliga-fantasy.mjs; matchdays are kept once imported.",
   "seasons": [
     {"season":"2026/27","points":26332,"rank":2542,"live":true}

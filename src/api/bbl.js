@@ -144,10 +144,14 @@ function logoFromTeamInfo(teamInfo, teamName) {
 
 function parseScore(scoreArr, teamName) {
   if (!scoreArr?.length) return null
-  // The full name first: both Melbourne sides share a first word.
+  // CricAPI labels an innings "Team Inning 1", but sometimes "Team A,Team B
+  // Inning 1". A side's own label wins; the first word alone would confuse the
+  // derby sides (Melbourne, Sydney).
   const name = teamName.toLowerCase()
-  const find = key => scoreArr.find(s => (s.inning || '').toLowerCase().startsWith(key))
-  const inning = find(`${name} inning`) ?? find(name.split(' ')[0])
+  const find = test => scoreArr.find(s => test((s.inning || '').toLowerCase()))
+  const inning = find(l => l.startsWith(`${name} inning`))
+    ?? find(l => l.includes(name))
+    ?? find(l => l.startsWith(name.split(' ')[0]))
   return inning != null ? (parseInt(inning.r) || 0) : null
 }
 
@@ -284,9 +288,11 @@ export async function fetchBBLGames(apiKey) {
 // Returns { games: Game[], updatedAt: Date }
 export async function refreshBBLGames(apiKey) {
   const existing = await loadFromFirestore()
+  // The id is only trusted alongside games from this season: last season's, or
+  // one that gave no games (the women's league), would be refetched for good.
+  const reuseId = existing?.games?.length && !isPastSeason(existing.games)
   const { games, fetched } = await fetchFromAPI(apiKey, {
-    // Last season's id would keep fetching last season.
-    cachedSeriesId: isPastSeason(existing?.games) ? null : existing?.seriesId ?? null,
+    cachedSeriesId: reuseId ? existing.seriesId : null,
     existingGames:  existing?.games ?? [],
   })
   const result = { games, updatedAt: new Date(), fetched }

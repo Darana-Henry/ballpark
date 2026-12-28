@@ -1,5 +1,6 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../firebase'
+import { getSeasonYear, getCurrentSeasonYear } from '../utils/season'
 
 const BASE = 'https://api.cricapi.com/v1'
 
@@ -112,23 +113,21 @@ async function apiGet(path, apiKey) {
   return json.data ?? []
 }
 
+// The newest men's season CricAPI lists. The women's league ("Womens Big Bash
+// League") matches the search too.
 async function findBBLSeriesId(apiKey) {
-  const isBBLSeries = s => {
-    const n = (s.name || '').toLowerCase()
-    return n.includes('big bash league') || (n.includes('bbl') && n.includes('2'))
-  }
-  const searchBatch = async offsets => {
-    const results = await Promise.allSettled(offsets.map(o => apiGet(`series?offset=${o}`, apiKey)))
-    for (const r of results) {
-      if (r.status !== 'fulfilled') continue
-      const hit = r.value.find(isBBLSeries)
-      if (hit) return hit.id
-    }
-    return null
-  }
-  let id = await searchBatch([0, 25, 50, 125, 150, 175])
-  if (!id) id = await searchBatch([75, 100, 200, 225])
-  return id
+  const list = await apiGet('series?offset=0&search=Big%20Bash', apiKey)
+  const seasons = list
+    .filter(s => /big bash league/i.test(s.name ?? '') && !/women|wbbl/i.test(s.name))
+    .sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)))
+  return seasons[0]?.id ?? null
+}
+
+// True when the stored schedule is from an earlier season than today's.
+function isPastSeason(games) {
+  if (!games?.length) return false
+  const newest = Math.max(...games.map(g => g.gameDate.getTime()))
+  return getSeasonYear('bbl', newest) < getCurrentSeasonYear('bbl')
 }
 
 // ─── Normalize ────────────────────────────────────────────────────────────────
@@ -145,8 +144,14 @@ function logoFromTeamInfo(teamInfo, teamName) {
 
 function parseScore(scoreArr, teamName) {
   if (!scoreArr?.length) return null
-  const key = teamName.toLowerCase().split(' ')[0]
-  const inning = scoreArr.find(s => (s.inning || '').toLowerCase().includes(key))
+  // CricAPI labels an innings "Team Inning 1", but sometimes "Team A,Team B
+  // Inning 1". A side's own label wins; the first word alone would confuse the
+  // derby sides (Melbourne, Sydney).
+  const name = teamName.toLowerCase()
+  const find = test => scoreArr.find(s => test((s.inning || '').toLowerCase()))
+  const inning = find(l => l.startsWith(`${name} inning`))
+    ?? find(l => l.includes(name))
+    ?? find(l => l.startsWith(name.split(' ')[0]))
   return inning != null ? (parseInt(inning.r) || 0) : null
 }
 
@@ -197,8 +202,9 @@ function normalizeMatch(match) {
 
 async function fetchFromAPI(apiKey, { cachedSeriesId = null, existingGames = [] } = {}) {
   const scoredMap = {}
+  // A final saved without a score (its match_info call failed) is asked again.
   for (const g of existingGames) {
-    if (g.status === 'final') scoredMap[g.id] = g
+    if (g.status === 'final' && (g.homeScore != null || g.awayScore != null)) scoredMap[g.id] = g
   }
 
   const seriesId = cachedSeriesId || await findBBLSeriesId(apiKey)
@@ -239,34 +245,54 @@ async function fetchFromAPI(apiKey, { cachedSeriesId = null, existingGames = [] 
     .filter(Boolean)
     .sort((a, b) => b.gameDate - a.gameDate)
 
-  await saveToFirestore(games, seriesId)
+  if (games.length) await saveToFirestore(games, seriesId)
   return { games, seriesId, fetched: needsHydration.length }
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
+
+// The stored schedule, moved on to the new season by itself once one has begun.
+async function loadCurrentSeason(apiKey) {
+  const cached = await loadFromFirestore()
+  // No Firestore data — return empty; user must click Update to fetch
+  if (!cached?.games?.length) return { games: [], updatedAt: null }
+
+  let result = { games: cached.games, updatedAt: cached.updatedAt }
+  if (isPastSeason(cached.games)) {
+    try {
+      const seriesId = await findBBLSeriesId(apiKey)
+      // Until the new season is listed there is nothing to move to.
+      if (seriesId && seriesId !== cached.seriesId) {
+        const { games } = await fetchFromAPI(apiKey, { cachedSeriesId: seriesId })
+        if (games.length) result = { games, updatedAt: new Date() }
+      }
+    } catch (e) { console.warn('BBL season rollover failed:', e.message) }
+  }
+  writeSession(result)
+  return result
+}
+
+// Home and the BBL tab can ask at once; one rollover serves both.
+let loading = null
 
 // Returns { games: Game[], updatedAt: Date | null }
 export async function fetchBBLGames(apiKey) {
   const session = readSession()
   if (session) return session
 
-  const cached = await loadFromFirestore()
-  if (cached?.games?.length) {
-    const result = { games: cached.games, updatedAt: cached.updatedAt }
-    writeSession(result)
-    return result
-  }
-
-  // No Firestore data — return empty; user must click Update to fetch
-  return { games: [], updatedAt: null }
+  loading ??= loadCurrentSeason(apiKey).finally(() => { loading = null })
+  return loading
 }
 
 // Always fetches fresh data, reusing existing Firestore scores where possible.
 // Returns { games: Game[], updatedAt: Date }
 export async function refreshBBLGames(apiKey) {
   const existing = await loadFromFirestore()
+  // The id is only trusted alongside games from this season: last season's, or
+  // one that gave no games (the women's league), would be refetched for good.
+  const reuseId = existing?.games?.length && !isPastSeason(existing.games)
   const { games, fetched } = await fetchFromAPI(apiKey, {
-    cachedSeriesId: existing?.seriesId ?? null,
+    cachedSeriesId: reuseId ? existing.seriesId : null,
     existingGames:  existing?.games ?? [],
   })
   const result = { games, updatedAt: new Date(), fetched }

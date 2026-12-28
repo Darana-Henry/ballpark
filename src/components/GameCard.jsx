@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LEAGUE_MAP } from '../constants/leagues'
 import RecentForm from './RecentForm'
+import NbaTopScorers from './NbaTopScorers'
 import { useWatched } from '../contexts/WatchedContext'
 import { isFirebaseConfigured } from '../firebase'
 import { useCountdown } from '../hooks/useCountdown'
@@ -589,6 +590,10 @@ export default function GameCard({ game, isUpNext = false, resultColor = null, s
           </div>
         ))}
       </div>
+
+      {game.league === 'nba' && game.status === 'final' && showScore && (
+        <NbaTopScorers gameId={game.id} />
+      )}
 
       {/* Countdown — scheduled games only */}
       {!dismissed && countdown && (

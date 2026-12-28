@@ -49,6 +49,14 @@ src/
     StatsView.jsx              Stats dashboard — per-league watched counts + W/L records
 ```
 
+## NBA Top Scorers
+
+A watched, finished NBA card lists three scorers with their points (`NbaTopScorers.jsx`, `src/api/nbaScorers.js`, ESPN `summary`): the Lakers' top three in a Lakers game, else the top three of both teams together. Nothing is fetched or shown before the game is marked watched.
+
+## BBL Season
+
+The CricAPI series id is stored with the schedule in Firestore `bblCache/current`. Once the stored games are from an earlier season, `src/api/bbl.js` searches for the newest men's Big Bash series and moves to it, both on load and on Update.
+
 ## MLS Playoffs
 
 MLS playoff games are found by `season.slug` (`eastern-conference-playoffs---round-one`, …; `playoffRound` in `src/api/mls.js`), not season type 3, which ESPN no longer uses. The Playoffs tab groups them by that round and hides each score until the game is marked watched.
